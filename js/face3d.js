@@ -126,6 +126,7 @@ function prog(gl, vs, fs) {
 function loadImage(src) {
   return new Promise((res, rej) => {
     const im = new Image();
+    im.crossOrigin = 'anonymous';
     im.decoding = 'async';
     im.onload = () => res(im);
     im.onerror = () => rej(new Error(`Falha ao carregar ${src}`));
