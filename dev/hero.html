@@ -1,0 +1,13 @@
+<!doctype html><html><head><style>html,body{margin:0;background:var(--bgc,#06090e);height:100%}#h{position:absolute;inset:0}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script></head><body><div id="h"></div>
+<script type="module">
+import {createHero} from '../js/hero3d.js';
+const q=new URLSearchParams(location.search);if(q.get('transparent'))document.documentElement.style.setProperty('--bgc','transparent');
+const h=await createHero(document.getElementById('h'),{modelUrl:'../assets/models/bust.glb'});
+window.H=h;
+if(q.get('hide')){const re=new RegExp(q.get('hide'));h.pivot.traverse(o=>{if((o.isMesh||o.isPoints)&&re.test(o.name||o.type))o.visible=false;});}
+h.setProgress(+(q.get('p')||0));
+if(q.get('yaw')!==null) h.debug(+q.get('yaw'), q.get('w')!==null?+q.get('w'):null);
+h.renderNow();
+setTimeout(()=>{window.DONE=true;},1200);
+</script></body></html>

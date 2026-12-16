@@ -1,0 +1,21 @@
+{
+  "name": "Dr. Eryck Guimarães — Estética Avançada",
+  "short_name": "Dr. Eryck",
+  "description": "Harmonização facial baseada em evidências clínicas na Clínica Lapidar em Aracaju, SE.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#05080d",
+  "theme_color": "#05080d",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
