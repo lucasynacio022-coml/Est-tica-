@@ -1,58 +1,53 @@
 # Dr. Eryck Guimarães — site
 
-Site estático (HTML + CSS + JS, sem build) da Clínica Lapidar, com um **hero 3D 360°**:
-uma modelo 3D com linhas de expressão (testa, glabela e pés de galinha) que, conforme a
-pessoa rola a página, gira 360° e recebe a "aplicação" de toxina botulínica — as linhas
-somem e a pele fica lisa no final. Também dá para arrastar a cabeça para girar.
+Site estático (HTML + CSS + JS, sem build e sem bibliotecas) da Clínica Lapidar.
+
+A abertura é um **retrato 3D** feito a partir das fotos de antes e depois: a foto é projetada
+sobre uma malha com profundidade real (gerada a partir dos pontos do rosto), então o rosto
+gira de verdade enquanto a pessoa rola a página. Ao mesmo tempo ele passa pelas quatro
+etapas — **Antes do botox → 3 a 7 dias → 14 dias → Resultado final** — com pontos de aplicação
+aparecendo na testa, na glabela e nos pés de galinha. Também dá para arrastar o rosto.
 
 ## Rodar localmente
 
 ```bash
-npx live-server --port=8080   # ou: python3 -m http.server 8080
+python3 -m http.server 8080   # ou: npx live-server --port=8080
 ```
 
-Abra http://localhost:8080. O 3D precisa de um navegador com WebGL 2; sem ele aparece
-uma imagem estática (`assets/img/hero-3d.webp`).
+Abra http://localhost:8080. Sem WebGL 2 o site mostra as mesmas fotos em transição (sem o giro).
 
 ## Publicar
 
-É só subir a pasta na Vercel (ou Netlify, GitHub Pages…). `vercel.json` define cache e
-`.vercelignore` deixa de fora as pastas de desenvolvimento.
+Suba a pasta na Vercel (ou Netlify, GitHub Pages…). `vercel.json` define cache e
+`.vercelignore` deixa de fora o que não é do site.
 
 ## Estrutura
 
 | Caminho | O que é |
 | --- | --- |
-| `index.html` | Página (textos, seções, SEO, dados estruturados) |
-| `css/styles.css` | Estilo (preto + dourado, Montserrat + Playfair Display) |
-| `js/main.js` | Menu, modais de agendamento via WhatsApp, galeria, simulador reológico, ligação rolagem → 3D |
-| `js/hero3d.js` | Cena 3D (three.js): pele, cabelo, olhos, rugas e pontos de aplicação, tudo em shader procedural |
-| `assets/models/bust.glb` | Modelo 3D do busto (560 KB, meshopt) |
-| `vendor/three/` | three.js r187 (MIT) servido localmente |
-| `tools/` | Scripts que geram o modelo 3D |
+| `index.html` | Página: textos, seções, SEO e dados estruturados |
+| `css/styles.css` | Visual claro e editorial (marfim, nude, café; Fraunces + Manrope) |
+| `js/main.js` | Menu, rolagem → retrato 3D, comparador antes/depois, modais de agendamento via WhatsApp, galeria, simulador reológico |
+| `js/face3d.js` | Retrato 3D em WebGL 2 puro (malha com profundidade, troca de etapas, pontos de aplicação) |
+| `assets/face/` | `stage-0..3.webp` (as 4 etapas), `depth.png` (profundidade 16 bits) e `points.json` (pontos de aplicação) |
+| `assets/fonts/` | Fontes hospedadas no próprio site |
+| `tools/build_face.py` | Gera `assets/face/` a partir de uma imagem com as 4 etapas lado a lado |
 
-Coisas fáceis de trocar:
+## Trocar a foto do retrato
+
+```bash
+pip install mediapipe opencv-contrib-python-headless scipy pillow
+python3 tools/build_face.py nova-imagem.png face_landmarker.task [EDSR_x2.pb]
+```
+
+A imagem precisa ter as 4 etapas lado a lado, separadas por faixas brancas, com o rosto de
+frente. O script alinha as fotos pelos pontos do rosto, corta as etiquetas de baixo, cria o
+mapa de profundidade e os pontos de aplicação. O `EDSR_x2.pb` (opcional) amplia as fotos 2x.
+
+## Coisas fáceis de trocar
 
 - **WhatsApp:** `WA_NUMBER` em `js/main.js`.
 - **Checkout do workshop:** `WORKSHOP_CHECKOUT_URL` em `js/main.js` (Kiwify/Hotmart/Stripe). Vazio = envia para o WhatsApp.
-- **Cores da modelo:** `uSkin`, `uLip`, `uHair`, `uBrow`, `uBlush` em `js/hero3d.js`.
-- **Velocidade do efeito:** altura de `.hero3d` em `css/styles.css` (340vh = mais rolagem para completar o giro).
-
-## Regenerar o modelo 3D
-
-O rosto foi gerado a partir da malha base e dos *targets* do
-[MakeHuman](https://github.com/makehumancommunity/makehuman) (licença **CC0**, uso comercial livre):
-
-```bash
-git clone --depth 1 --filter=blob:none --sparse https://github.com/makehumancommunity/makehuman mh
-git -C mh sparse-checkout set makehuman/data
-MH_DATA=mh/makehuman/data npm run model   # precisa de python3 + numpy, Blender 4 e npm i
-```
-
-`tools/build_head.py` aplica as proporções (mulher ~35 anos, traços brasileiros) e
-`tools/blender_bust.py` corta o busto, suaviza a malha e assa a oclusão ambiente nas cores dos vértices.
-
-## Aviso
-
-A modelo é uma ilustração 3D, não uma paciente real. O site mantém o aviso
-"Ilustração 3D meramente ilustrativa. Os resultados variam conforme cada paciente".
+- **Velocidade do efeito:** altura de `.hero` em `css/styles.css` (420vh; maior = mais rolagem).
+- **Quanto o rosto gira:** `16 * Math.sin(...)` em `updateHero()` (`js/main.js`), em graus.
+- **Cores:** variáveis no topo de `css/styles.css` (`--ivory`, `--rose`, `--ink`…).

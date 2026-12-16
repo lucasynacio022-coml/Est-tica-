@@ -1,22 +1,14 @@
 {
   "name": "dr-eryck-guimaraes-site",
-  "version": "1.0.0",
-  "description": "Site do Dr. Eryck Guimarães com hero 3D (toxina botulínica).",
+  "version": "2.0.0",
+  "description": "Site do Dr. Eryck Guimarães com retrato 3D de antes e depois da toxina botulínica.",
   "scripts": {
-    "dev": "live-server --port=8080 --no-browser",
-    "model": "python3 tools/build_head.py $MH_DATA dev/head_raw.obj && blender -b -P tools/blender_bust.py -- dev/head_raw.obj dev/bust.glb && gltf-transform optimize dev/bust.glb assets/models/bust.glb --compress meshopt --simplify false --texture-compress false --join false --flatten false"
+    "dev": "npx live-server --port=8080 --no-browser"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lucasynacio022-coml/Est-tica-.git"
   },
-  "bugs": {
-    "url": "https://github.com/lucasynacio022-coml/Est-tica-/issues"
-  },
   "homepage": "https://github.com/lucasynacio022-coml/Est-tica-#readme",
-  "private": true,
-  "devDependencies": {
-    "@gltf-transform/cli": "^4.5.1",
-    "three": "^0.187.0"
-  }
+  "private": true
 }

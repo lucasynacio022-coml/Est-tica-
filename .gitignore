@@ -1,5 +1,2 @@
 node_modules/
-dev/*.glb
-dev/*.obj
-dev/m/
 .DS_Store

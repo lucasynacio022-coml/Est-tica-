@@ -1,11 +1,11 @@
 {
   "name": "Dr. Eryck Guimarães — Estética Avançada",
   "short_name": "Dr. Eryck",
-  "description": "Harmonização facial baseada em evidências clínicas na Clínica Lapidar em Aracaju, SE.",
+  "description": "Toxina botulínica e harmonização facial com resultado natural na Clínica Lapidar, em Aracaju - SE.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#05080d",
-  "theme_color": "#05080d",
+  "background_color": "#f6f0e9",
+  "theme_color": "#f6f0e9",
   "icons": [
     {
       "src": "/apple-touch-icon.png",

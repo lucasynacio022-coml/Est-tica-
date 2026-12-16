@@ -1,23 +1,27 @@
 const WA_NUMBER = '5579988233559';
+// Coloque aqui o link de checkout do workshop (Kiwify/Hotmart/Stripe) para enviar direto ao pagamento.
+const WORKSHOP_CHECKOUT_URL = '';
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ---------- Header, nav, FAB ---------- */
+/* ---------- Header, navegação, FAB ---------- */
 const header = $('#siteHeader');
-const fab = $('.wa-fab');
+const fab = $('.fab');
 const navLinks = $$('.nav__link');
-const navTargets = navLinks.map((l) => $(l.getAttribute('href'))).filter(Boolean);
+const navTargets = navLinks.map((l) => $(l.getAttribute('href')));
 
 function onScroll() {
   const y = window.scrollY;
   header.classList.toggle('is-scrolled', y > 30);
-  fab.classList.toggle('is-visible', y > window.innerHeight * 0.8);
-  const pos = y + 160;
-  let active = 0;
-  navTargets.forEach((sec, i) => { if (sec.offsetTop <= pos) active = i; });
-  navLinks.forEach((l, i) => l.classList.toggle('is-active', i === active));
+  fab.classList.toggle('is-visible', y > hero.offsetHeight - window.innerHeight * 0.5);
+  const pos = y + window.innerHeight * 0.35;
+  let active = -1;
+  navTargets.forEach((sec, i) => { if (sec && sec.offsetTop <= pos) active = i; });
+  navLinks.forEach((l, i) => l.classList.toggle('is-active', i === active && navTargets[i].offsetTop + navTargets[i].offsetHeight > pos));
   updateHero();
 }
 
@@ -26,18 +30,21 @@ const mobileNav = $('#mobileNav');
 function setMenu(open) {
   mobileNav.classList.toggle('is-open', open);
   menuToggle.setAttribute('aria-expanded', String(open));
+  menuToggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
   mobileNav.setAttribute('aria-hidden', String(!open));
+  mobileNav.inert = !open;
+  document.body.style.overflow = open ? 'hidden' : '';
 }
 menuToggle.addEventListener('click', () => setMenu(!mobileNav.classList.contains('is-open')));
 $$('a', mobileNav).forEach((a) => a.addEventListener('click', () => setMenu(false)));
 
-/* ---------- Reveal ---------- */
+/* ---------- Revelar ao rolar ---------- */
 const revealIO = new IntersectionObserver((entries) => {
   entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); revealIO.unobserve(e.target); } });
 }, { rootMargin: '0px 0px -8% 0px' });
 $$('.reveal').forEach((el) => revealIO.observe(el));
 
-/* ---------- Modals ---------- */
+/* ---------- Modais ---------- */
 let lastFocus = null;
 function openModal(id) {
   closeModals();
@@ -46,19 +53,21 @@ function openModal(id) {
   lastFocus = document.activeElement;
   m.classList.add('is-open');
   m.setAttribute('aria-hidden', 'false');
+  m.inert = false;
   document.body.style.overflow = 'hidden';
-  setTimeout(() => $('input, select, button.modal__close', m)?.focus(), 50);
+  setTimeout(() => $('input, select, button.modal__close', m)?.focus(), 60);
 }
 function closeModals() {
-  $$('.modal.is-open, .lightbox.is-open').forEach((m) => { m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); });
+  $$('.modal.is-open, .lightbox.is-open').forEach((m) => { m.classList.remove('is-open'); m.setAttribute('aria-hidden', 'true'); m.inert = true; });
   document.body.style.overflow = '';
-  lastFocus?.focus?.();
+  lastFocus?.focus?.({ preventScroll: true });
   lastFocus = null;
 }
 document.addEventListener('click', (e) => {
   const wa = e.target.closest('[data-wa-modal]');
   if (wa) {
     e.preventDefault();
+    setMenu(false);
     const topic = wa.dataset.waTopic || 'Avaliação Facial Individualizada';
     const sel = $('#agendamentoTopic');
     if (![...sel.options].some((o) => o.value === topic)) sel.add(new Option(topic, topic));
@@ -82,8 +91,6 @@ $('#agendamentoForm').addEventListener('submit', (e) => {
   e.target.reset();
   closeModals();
 });
-// Set WORKSHOP_CHECKOUT_URL (Kiwify/Hotmart/Stripe) to send people straight to checkout.
-const WORKSHOP_CHECKOUT_URL = '';
 $('#workshopForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const d = new FormData(e.target);
@@ -106,17 +113,29 @@ $$('.result').forEach((card) => card.addEventListener('click', () => {
   const lb = $('#lightbox');
   lb.classList.add('is-open');
   lb.setAttribute('aria-hidden', 'false');
+  lb.inert = false;
   document.body.style.overflow = 'hidden';
   $('.modal__close', lb).focus();
 }));
 
-/* ---------- FAQ tabs ---------- */
+/* ---------- Comparador antes/depois ---------- */
+const slider = $('#baSlider');
+const range = $('input', slider);
+range.addEventListener('input', () => slider.style.setProperty('--pos', `${range.value}%`));
+
+/* ---------- Zonas (toque alterna antes/depois) ---------- */
+$$('.zone__img').forEach((z) => {
+  z.addEventListener('click', () => z.classList.toggle('is-on'));
+  z.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); z.classList.toggle('is-on'); } });
+});
+
+/* ---------- FAQ ---------- */
 $$('[data-faq]').forEach((b) => b.addEventListener('click', () => {
   $$('[data-faq]').forEach((x) => { x.classList.toggle('is-active', x === b); x.setAttribute('aria-selected', String(x === b)); });
   $$('[data-faq-panel]').forEach((p) => { p.hidden = p.dataset.faqPanel !== b.dataset.faq; });
 }));
 
-/* ---------- Rheology simulator ---------- */
+/* ---------- Simulador reológico ---------- */
 const RHEO = {
   alto: { plano: 'Supraperiosteal (malar, mento e ângulo mandibular)', leitura: 'Alta capacidade de projeção e resistência à deformação sob tensão muscular intensa.',
     f: { '0.1': [420, 68, '0.16'], '1.0': [580, 81, '0.14'], '10': [690, 92, '0.13'], '100': [790, 108, '0.14'] } },
@@ -140,17 +159,17 @@ function renderRheo() {
   const pts = (i) => keys.map((k, j) => `${xs[j]},${y(prof.f[k][i])}`).join(' ');
   const ax = xs[keys.indexOf(rheo.freq)];
   $('#rheoChart').innerHTML = `
-    <line x1="28" y1="126" x2="395" y2="126" stroke="rgba(255,255,255,.14)"/>
-    <line x1="28" y1="75" x2="395" y2="75" stroke="rgba(255,255,255,.06)" stroke-dasharray="4 4"/>
-    <line x1="28" y1="24" x2="395" y2="24" stroke="rgba(255,255,255,.06)" stroke-dasharray="4 4"/>
-    <line x1="${ax}" y1="20" x2="${ax}" y2="126" stroke="rgba(212,167,85,.4)" stroke-dasharray="3 3"/>
-    <polyline fill="none" stroke="#d4a755" stroke-width="2.5" stroke-linejoin="round" points="${pts(0)}"/>
-    <polyline fill="none" stroke="#8fb3ff" stroke-width="2" stroke-dasharray="5 4" points="${pts(1)}"/>
-    <circle cx="${ax}" cy="${y(g1)}" r="5" fill="#f7d781"/>
-    <circle cx="${ax}" cy="${y(g2)}" r="4" fill="#8fb3ff"/>
-    <text x="34" y="16" fill="#d4a755" font-size="10" font-family="Montserrat" font-weight="700">G' ELÁSTICO</text>
-    <text x="120" y="16" fill="#8fb3ff" font-size="10" font-family="Montserrat" font-weight="700">G'' VISCOSO</text>
-    ${keys.map((k, j) => `<text x="${xs[j]}" y="143" fill="rgba(255,255,255,.45)" font-size="9.5" text-anchor="middle" font-family="Montserrat">${k} rad/s</text>`).join('')}`;
+    <line x1="28" y1="126" x2="395" y2="126" stroke="rgba(251,248,244,.16)"/>
+    <line x1="28" y1="75" x2="395" y2="75" stroke="rgba(251,248,244,.07)" stroke-dasharray="4 4"/>
+    <line x1="28" y1="24" x2="395" y2="24" stroke="rgba(251,248,244,.07)" stroke-dasharray="4 4"/>
+    <line x1="${ax}" y1="20" x2="${ax}" y2="126" stroke="rgba(215,173,152,.45)" stroke-dasharray="3 3"/>
+    <polyline fill="none" stroke="#d7ad98" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pts(0)}"/>
+    <polyline fill="none" stroke="#f1e6dc" stroke-width="1.6" stroke-dasharray="5 4" points="${pts(1)}"/>
+    <circle cx="${ax}" cy="${y(g1)}" r="5" fill="#d7ad98"/>
+    <circle cx="${ax}" cy="${y(g2)}" r="4" fill="#f1e6dc"/>
+    <text x="34" y="14" fill="#d7ad98" font-size="10" font-family="Manrope" font-weight="700" letter-spacing="1">G' ELÁSTICO</text>
+    <text x="122" y="14" fill="#f1e6dc" font-size="10" font-family="Manrope" font-weight="700" letter-spacing="1">G'' VISCOSO</text>
+    ${keys.map((k, j) => `<text x="${xs[j]}" y="143" fill="rgba(251,248,244,.45)" font-size="9.5" text-anchor="middle" font-family="Manrope">${k} rad/s</text>`).join('')}`;
 }
 $$('[data-profile]').forEach((b) => b.addEventListener('click', () => {
   rheo.profile = b.dataset.profile;
@@ -164,7 +183,7 @@ $$('[data-freq]').forEach((b) => b.addEventListener('click', () => {
 }));
 renderRheo();
 
-/* ---------- Map (lazy) ---------- */
+/* ---------- Mapa (carrega só quando chega perto) ---------- */
 const mapSlot = $('#mapSlot');
 new IntersectionObserver((entries, io) => {
   if (!entries[0].isIntersecting) return;
@@ -179,17 +198,26 @@ new IntersectionObserver((entries, io) => {
 
 $('#year').textContent = new Date().getFullYear();
 
-/* ---------- Hero 3D ---------- */
-const hero = $('.hero3d');
-const heroCanvas = $('#heroCanvas');
-const ring = $('.hero3d__ring');
-const deg = $('#heroDeg');
-const baFill = $('#baFill');
-const baLabels = $$('[data-ba]');
-const steps = $$('#heroSteps li');
-const meterBars = $$('[data-meter]');
-const meterVals = $$('[data-meter-val]');
-let hero3d = null;
+/* =========================================================
+   HERO: retrato 3D que gira e rejuvenesce com a rolagem
+   ========================================================= */
+const hero = $('#home');
+const sticky = $('.hero__sticky');
+const portrait = $('#portrait');
+const stackImgs = $$('#faceStack img');
+const canvas = $('#faceCanvas');
+const steps = $$('#timeline li');
+const ticks = $$('#ticks > span:not(.ticks__bar)');
+const bar = $('#heroBar');
+const badge = $('.badge');
+const stageNum = $('#stageNum');
+const stageName = $('#stageName');
+const seal = $('.seal');
+const sealDeg = $('#sealDeg');
+const words = $$('.hero__word');
+const STAGES = ['Antes do botox', '3 a 7 dias', '14 dias', 'Resultado final'];
+let face = null;
+let shownStage = 0;
 
 function heroProgress() {
   const r = hero.getBoundingClientRect();
@@ -197,59 +225,63 @@ function heroProgress() {
   return total > 0 ? clamp(-r.top / total, 0, 1) : 0;
 }
 
+// Etapas com pausas: 0 → 1 → 2 → 3
+function stageAt(p) {
+  return smooth(p, 0.08, 0.3) + smooth(p, 0.38, 0.58) + smooth(p, 0.66, 0.86);
+}
+
 function updateHero() {
   const p = heroProgress();
-  hero3d?.setProgress(p);
-  ring.style.setProperty('--p', p.toFixed(4));
-  deg.textContent = `${Math.round(p * 360)}°`;
-  baFill.style.width = `${(smooth(p, 0.18, 0.82) * 100).toFixed(1)}%`;
-  baLabels[0].classList.toggle('is-on', p < 0.5);
-  baLabels[1].classList.toggle('is-on', p >= 0.5);
-  const step = p < 0.12 ? 0 : p < 0.62 ? 1 : 2;
-  steps.forEach((li, i) => li.classList.toggle('is-active', i === step));
-  // Expression-line intensity shown in the panel (the 3D shader uses the same curve).
-  const offs = [0, 0.04, 0.08];
-  meterBars.forEach((b, i) => {
-    const w = 1 - smooth(p, 0.18 + offs[i], 0.78 + offs[i]);
-    const v = 8 + 92 * w;
-    b.style.transform = `scaleX(${(v / 100).toFixed(3)})`;
-    meterVals[i].textContent = `${Math.round(v)}%`;
-  });
+  const s = stageAt(p);
+  const active = Math.min(3, Math.round(s));
+  const yaw = reduceMotion ? 0 : 16 * Math.sin(2 * Math.PI * smooth(p, 0.0, 0.94));
+  const pitch = reduceMotion ? 0 : -2.5 * Math.sin(Math.PI * p);
+  const dots = smooth(p, 0.02, 0.09) * (1 - smooth(p, 0.22, 0.33));
+
+  face?.set({ stage: s, yaw, pitch, dots, glow: smooth(p, 0.62, 0.92) });
+  if (!face) stackImgs.forEach((img, i) => { img.style.opacity = i === 0 ? 1 : clamp(s - i + 1, 0, 1); });
+
+  sticky.style.setProperty('--shine', p.toFixed(4));
+  seal.style.setProperty('--turn', p.toFixed(4));
+  bar.style.setProperty('--p', (s / 3).toFixed(4));
+  words[0].style.transform = `translate3d(${(-p * 4).toFixed(2)}vw,0,0)`;
+  words[1].style.transform = `translate3d(${(p * 4).toFixed(2)}vw,0,0)`;
+  ticks.forEach((t, i) => t.classList.toggle('is-on', i <= active));
+  steps.forEach((li, i) => { li.classList.toggle('is-active', i === active); li.classList.toggle('is-done', i < active); });
+
+  if (active !== shownStage) {
+    shownStage = active;
+    stageNum.textContent = sealDeg.textContent = String(active + 1).padStart(2, '0');
+    stageName.textContent = STAGES[active];
+    badge.classList.remove('is-swap');
+    void badge.offsetWidth;
+    badge.classList.add('is-swap');
+  }
 }
 
 function webglOK() {
-  try {
-    const c = document.createElement('canvas');
-    return !!(window.WebGL2RenderingContext && c.getContext('webgl2'));
-  } catch { return false; }
-}
-
-function showFallback() {
-  const img = new Image();
-  img.className = 'hero3d__fallback';
-  img.src = 'assets/img/hero-3d.webp';
-  img.alt = 'Ilustração 3D de rosto feminino com pele suavizada após toxina botulínica';
-  heroCanvas.replaceChildren(img);
-  hero.classList.add('is-ready');
+  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 }
 
 async function initHero() {
-  if (!webglOK()) { showFallback(); return; }
+  if (!webglOK()) return;
   try {
-    const { createHero } = await import('./hero3d.js');
-    hero3d = await createHero(heroCanvas, { modelUrl: 'assets/models/bust.glb' });
-    const setOffset = () => hero3d.setOffset(window.innerWidth > 980 ? 0.14 : 0);
-    setOffset();
-    window.addEventListener('resize', setOffset);
-    hero.classList.add('is-ready');
+    const [{ createFace }, points] = await Promise.all([
+      import('./face3d.js'),
+      fetch('assets/face/points.json').then((r) => r.json()),
+    ]);
+    face = await createFace(canvas, { base: 'assets/face/', points });
     updateHero();
+    face.jump();
+    portrait.classList.add('is-3d');
   } catch (err) {
-    console.error(err);
-    showFallback();
+    console.warn('Retrato 3D indisponível, usando imagens:', err);
+    face = null;
+    updateHero();
   }
 }
 
 window.addEventListener('scroll', onScroll, { passive: true });
-window.addEventListener('resize', updateHero);
+window.addEventListener('resize', onScroll);
 onScroll();
 initHero();
